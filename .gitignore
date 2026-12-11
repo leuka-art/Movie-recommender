@@ -1,0 +1,30 @@
+
+# Virtual environment
+movie.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Mac system files
+.DS_Store
+
+# Environment variables and secrets
+.env
+
+# Generated model files
+*.pkl
+*.joblib
+
+Movie-recommender.code-workspace
+
+checksums.txt
+links.csv
+movies.csv
+ratings.csv
+README.txt
+tags.csv
