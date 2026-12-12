@@ -24,6 +24,18 @@ def similar_movie(algo, trainset, movie_id, movies_df, n=10):
     return movies_df.set_index("movieId").loc[movie_ids][['title']]
 
 
+def SVD_similar_movie(algo, trainset, movie_id, movies_df, n=10):
+    inner_id = trainset.to_inner_iid(movie_id)
+    target_vector = algo.qi[inner_id]
+    item_vectors = algo.qi
+    similarities = item_vectors @ target_vector
+    similarities /= (np.linalg.norm(item_vectors, axis=1) * np.linalg.norm(target_vector))
+    similarities[inner_id] -= np.inf
+    nearest_inner_ids = np.argsort(similarities)[::-1][:n]
+    movie_ids = [trainset.to_raw_iid(i) for i in nearest_inner_ids]
+    return movies_df.set_index('movieId').loc[movie_ids, ['title']].assign(similarity=similarities[nearest_inner_ids])
+
+
 def recommendation_metrics(predictions, k=10, threshold=4):
 
     def gain(r, threshold):
