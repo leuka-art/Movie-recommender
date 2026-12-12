@@ -1,4 +1,6 @@
 import pandas as pd
+import numpy as np
+from collections import defaultdict
 
 
 def recommend(algo, trainset, user_id, movies_df, n=10):
@@ -20,3 +22,31 @@ def similar_movie(algo, trainset, movie_id, movies_df, n=10):
     neighbors = algo.get_neighbors(inner_id, k=n)
     movie_ids = [trainset.to_raw_iid(i) for i in neighbors]
     return movies_df.set_index("movieId").loc[movie_ids][['title']]
+
+
+def recommendation_metrics(predictions, k=10, threshold=4):
+
+    def gain(r, threshold):
+        return 2 ** (r - threshold + 1) - 1 if r >= threshold else 0
+
+    user_ratings = defaultdict(list)
+    for pred in predictions:
+        user_ratings[pred.uid].append((pred.est, pred.r_ui))
+    precisions = []
+    recalls = []
+    ndcgs = []
+    for ratings in user_ratings.values():
+        ratings.sort(key=lambda x: x[0], reverse=True)
+        top_k = ratings[:k]
+        relevant = sum(r >= threshold for _, r in ratings)
+        hits = sum(r >= threshold for _, r in top_k)
+        if relevant == 0:
+            continue
+        precisions.append(hits / k)
+        recalls.append(hits / relevant)
+        gains = [gain(r, threshold) for _, r in top_k]
+        dcg = sum((2**gain - 1) / np.log2(i + 2) for i, gain in enumerate(gains))
+        ideal_gains = sorted([gain(r, threshold) for _, r in ratings], reverse=True)[:k]
+        idcg = sum((2**gain - 1) / np.log2(i + 2) for i, gain in enumerate(ideal_gains))
+        ndcgs.append(dcg / idcg if idcg > 0 else 0)
+    return {"Precision@K": np.mean(precisions), "Recall@K": np.mean(recalls), "NDCG@K": np.mean(ndcgs)}
